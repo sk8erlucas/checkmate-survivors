@@ -7,7 +7,7 @@
 'use strict';
 const D = {};
 
-D.VERSION = '0.14.0';        // shown on the title screen (early alpha)
+D.VERSION = '0.15.0';        // shown on the title screen (early alpha)
 
 D.TYPE = { p: 1, n: 2, b: 3, r: 4, q: 5 };            // chess.js piece types
 D.MAX_ARMY = { p: 8, n: 2, b: 2, r: 2, q: 1 };         // never exceed a standard army
@@ -53,15 +53,15 @@ D.VET = { medals: [3, 6, 10], colors: ['#cd7f32', '#d0d8e8', '#ffd84a'],
 // difficulty tiers (AI strength, pieces budget relative to the player, reward)
 D.DIFFS = {
   easy:   { coin: 1.0, depth: 1, blunder: 0.50, timeMs: 120, budget: [0.50, 0], color: '#6fcf7a' },
-  normal: { coin: 1.5, depth: 2, blunder: 0.30, timeMs: 200, budget: [0.70, 0], color: '#e8c84a' },
-  hard:   { coin: 2.2, depth: 3, blunder: 0.15, timeMs: 300, budget: [0.90, 1], color: '#e0524f' },
+  normal: { coin: 1.5, depth: 2, blunder: 0.35, timeMs: 200, budget: [0.60, 0], color: '#e8c84a' },
+  hard:   { coin: 2.2, depth: 3, blunder: 0.22, timeMs: 300, budget: [0.80, 0], color: '#e0524f' },
   boss:   { coin: 4.0, depth: 3, blunder: 0.05, timeMs: 400, budget: [1.0, 1],  color: '#b57cff' },
 };
 // each act's boss is a step up: the Lich is the first wall, not the last one (index = act)
 D.BOSS_ACT = [null,
+  { depth: 3, blunder: 0.22, budget: [0.7, 0],  tc: 'rapid' },
   { depth: 3, blunder: 0.15, budget: [0.8, 0],  tc: 'rapid' },
   { depth: 3, blunder: 0.10, budget: [0.9, 0],  tc: 'rapid' },
-  { depth: 3, blunder: 0.05, budget: [1.0, 1],  tc: 'blitz' },
 ];
 // the first steps of a run are warm-ups: weaker AI, smaller army, gentle objectives
 D.INTRO = { layers: 3, depth: 1, blunder: 0.6, budget: [0.4, 0] };
@@ -196,6 +196,9 @@ D.META = [
   { id: 'am_alchemist', amulet: 'alchemist', max: 1, cost: [100] },
   { id: 'am_lantern',   amulet: 'lantern',   max: 1, cost: [110] },
 ];
+
+// potions in the permanent shop: start every run with 1/2/3 copies. They unlock once you have found them in a run.
+Object.keys(D.POTIONS).forEach(id => { const p = D.POTIONS[id].price; D.META.push({ id: 'po_' + id, potion: id, max: 3, cost: [Math.round(p * 0.6), Math.round(p * 1.4), Math.round(p * 2.8)] }); });
 
 const api = D;
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Data = api;

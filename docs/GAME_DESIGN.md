@@ -1,7 +1,7 @@
 # Checkmate Survivors — Documento de diseño
 
 > Roguelite 2D de **ajedrez real** en pixel art. HTML5 + JavaScript puro, pensado para subirse a **itch.io**.
-> Idioma por defecto: **inglés** (selector de **español** en el menú). Última actualización: 17/11/2026 (**v0.14.0 · Early Alpha**, se muestra en el menú principal; la constante es `D.VERSION` en `data.js`).
+> Idioma por defecto: **inglés** (selector de **español** en el menú). Última actualización: 25/11/2026 (**v0.15.0 · Early Alpha**, se muestra en el menú principal; la constante es `D.VERSION` en `data.js`).
 > **Publicado** en itch.io: <https://fibonaku.itch.io/checkmate-survivors>
 
 ---
@@ -97,19 +97,19 @@ Composición: ~45% del presupuesto en peones y el resto en piezas al azar (nunca
 |---|---|---|---|---|---|
 | Calentamiento (pasos 1–3) | 1 | 60% | 0.40 × tu ejército | 1.0 | verde |
 | Fácil | 1 | 50% | 0.50 × tu ejército | 1.0 | verde |
-| Normal | 2 | 30% | 0.70 × tu ejército | 1.5 | amarillo |
-| Difícil | 3 | 15% | 0.90 × + 1 | 2.2 | rojo |
-| Jefe | 3 | 15% / 10% / 5% | según el acto (abajo) | 4.0 | violeta |
+| Normal | 2 | 35% | 0.60 × tu ejército | 1.5 | amarillo |
+| Difícil | 3 | 22% | 0.80 × | 2.2 | rojo |
+| Jefe | 3 | 22% / 15% / 10% | según el acto (abajo) | 4.0 | violeta |
 
 **Jefes por acto (v0.13, `D.BOSS_ACT`):** el autor encontró al Liche "muy difícil aun con todas las piezas". La simulación lo confirmó: con profundidad 4 y 1,1 × + 2 el jugador proxy (profundidad 2) perdía 6 de 6 incluso con el ejército completo. Ahora los tres jefes usan profundidad 3 y suben por acto:
 
 | Jefe | Errores | Presupuesto | Reloj |
 |---|---|---|---|
-| Liche (Acto 1) | 15% | 0.80 × | rápido (2:30 +3) |
-| Nigromante (Acto 2) | 10% | 0.90 × | rápido |
-| Rey Sombra (Acto 3) | 5% | 1.00 × + 1 | blitz |
+| Liche (Acto 1) | 22% | 0.70 × | rápido (2:30 +3) |
+| Nigromante (Acto 2) | 15% | 0.80 × | rápido |
+| Rey Sombra (Acto 3) | 10% | 0.90 × | rápido |
 
-Con esos valores el proxy le gana al Liche 14 de 18 partidas (ejércitos de 17, 27 y 39 puntos). El Liche además roba tiempo 1 vez en lugar de 2.
+Con los valores de v0.13 el proxy le ganaba al Liche 14 de 18 partidas; el autor lo seguía encontrando difícil, así que v0.15 bajó otra vez normales, difíciles y jefes (tabla de arriba). Ahora el proxy le gana al Liche 16 de 18 sin derrotas, a los difíciles 16 de 18 y a los normales 17 de 18 (ejércitos de 17, 27 y 39 puntos). El Liche además roba tiempo 1 vez en lugar de 2.
 
 \* "Errores": probabilidad de que el rival elija una jugada plausible pero no la mejor (nunca una que permita mate en 1).
 En finales con pocas piezas (≤8) la IA busca 1 nivel más profundo, y con ≤4 piezas 2 niveles más (solo rivales de profundidad ≥3).
@@ -156,7 +156,11 @@ El jugador recibe bonos (Banco de tiempo +5 s por nivel, Reloj de bolsillo +10 s
 
 El autor pidió "una poción que mate una pieza enemiga, pero no tanto": el Destierro se limita a peones, es la poción más cara y la más rara (peso 1). Las reglas del ajedrez no cambian: es como dar ventaja de un peón, algo que existe en el ajedrez real.
 
+**Desde v0.15 las pociones son reutilizables:** lo que tomás en una batalla vuelve a tu bolsa al terminarla (también entre rondas de la Arena). Solo se pierden para la run las que roba Velvet la Súcubo (`m.stolen`). Por eso conviene tomarlas sin miedo; la bolsa es tu kit permanente de la run.
+
 Los espacios de poción son limitados (3 base). **Las pociones iguales se apilan en un mismo espacio sin límite práctico** (`D.STACK = 99`, v0.14; en v0.13 el tope era 3–5). El autor quiere que una run con mucha plata se vuelva muy fácil, por eso en la tienda **las pociones no se agotan**: se pueden comprar las veces que quieras. Cada pila muestra abajo a la derecha cuántas quedan (en el encabezado, en "tu lado del tablero" y en la batalla). Si no entra en ninguna pila ni en un espacio libre, la poción se vende por la mitad de su precio. `run.potions` sigue siendo una lista plana de ids, así que las runs guardadas viejas cargan igual. El maleficio de Hexa bloquea **una** copia: con una pila podés tomar las demás.
+
+**Pociones en la tienda permanente (v0.15):** cada poción tiene 3 niveles (+1 copia al empezar cada run por nivel; precio en Coronas ≈ 0,6× / 1,4× / 2,8× su precio en monedas). Aparecen como "???" hasta que la encontrás en una run (`meta.counts.potions`, se marca al recibirla de cualquier forma).
 
 ### Amuletos (pasivos durante toda la run, 70 monedas en tienda)
 En el juego se llaman **amuletos** (en el código siguen siendo `relic`/`RELICS`).
@@ -368,6 +372,7 @@ Para regenerar las capturas: abrir copias guionadas de `index.html` en Edge head
 **v0.10.0:** **Acto 2, Las Catacumbas** (sección 14): 4 monstruos nuevos y el jefe **Nigromante**, gran fogata entre actos y la opción de retirarse victorioso o seguir.
 **v0.10.1:** 3 eventos con monstruos (caldero de Hexa, espejo embrujado, gólem dormido).
 **v0.11.0:** **repaso después de cada batalla** (encuentra tu peor jugada y te muestra una mejor en el tablero), **duelos con negras** de vez en cuando (+15% monedas), **bestiario** con tu récord contra cada monstruo y **volumen** con deslizadores (sección 19).
+**v0.15.0:** **pociones reutilizables** (se recargan después de cada batalla), **pociones en la tienda permanente** (se desbloquean al encontrarlas), **marca clara del último movimiento** (origen con un aro y destino enmarcado; dorado si fue tuyo, celeste si fue del monstruo) y otra **bajada de dificultad** (sección 4).
 **v0.14.0:** **piezas veteranas** con nombre y medallas que pagan monedas, **4 pociones nuevas** (Premonición, Elixir veloz, Poción de oro y Destierro), **4 amuletos nuevos** (Anillo del mercader, Frasco del alquimista, Colmillo de cazador y Farol del vigía), pociones apilables **sin límite** y que no se agotan en la tienda, y el **Ojo del oráculo da la jugada completa**.
 **v0.13.0:** **jefes más amables según el acto** (sección 4: el Liche baja mucho), **pociones apilables** con contador (sección 5) y **resumen al terminar la run** (mejor victoria, mate más rápido, pieza más valiosa, pociones tomadas y quién te venció).
 **v0.12.0:** **Acto 3, El Castillo** (sección 14): 4 monstruos nuevos y el jefe final **Rey Sombra**, Mate Rush con **mates en 2**, música propia para las Catacumbas y el Castillo, 3 logros nuevos.
@@ -477,7 +482,7 @@ Al vencer al Nigromante vuelve la gran fogata (+1 Reintento y 1 de 3 amuletos) c
 | Ember el Dragón Joven | Aggressive | Difícil (roba tiempo) | *Aliento de fuego* (−4 s cada 5 jugadas) | rojo fuego con cuernos y escamas |
 | **El Rey Sombra** (jefe final) | Balanced | Jefe (roba tiempo ×2 + reloj de arena) | *Eclipse* (siempre con dama; segunda fase con robo de 10 s) | violeta noche con brillo violeta y base dorada |
 
-- **Decisión de balance:** la propuesta decía que el Rey Sombra empezaba con el ejército completo. Se descartó porque contradice el pedido de que el juego sea más amable: usa el presupuesto de jefe del Acto 3 (1,0 × tu ejército + 1 desde v0.13), pero siempre con dama.
+- **Decisión de balance:** la propuesta decía que el Rey Sombra empezaba con el ejército completo. Se descartó porque contradice el pedido de que el juego sea más amable: usa el presupuesto de jefe del Acto 3 (0,9 × tu ejército desde v0.15), pero siempre con dama.
 - **Mate Rush con mates en 2**: en el Acto 3 el nodo dura 90 s y paga el doble por mate. Los 60 mates en 2 (una sola jugada clave, el defensor siempre tiene opciones) se generaron fuera del juego y están en `D.RUSH2`; `tests/scenarios.js` comprueba que cada uno sea legal y tenga mate forzado en 2 sin mate en 1. Después de tu jugada clave responde el rival y tenés que dar mate.
 - **Música por acto**: el mapa y las pantallas entre batallas tocan el tema del acto (Bosque: el del menú; Catacumbas: `crypt`, re menor lento; Castillo: `castle`, mi menor con aire de marcha). Las batallas siguen eligiendo por reloj.
 - **Logros**: *Las puertas del castillo* (llegar al Acto 3, 20 Coronas) y *Regicidio* (vencer al Rey Sombra, 60).

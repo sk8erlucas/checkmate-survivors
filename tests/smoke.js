@@ -83,6 +83,13 @@ function structural() {
     ok(CS._test.canAddPotion(r, 'hint') && !CS._test.canAddPotion(r, 'rewind'), 'a full bag still takes a potion that fits an open stack');
     ok(CS._test.shopPrice({ relics: ['merchant'] }, 100) === 80 && CS._test.shopPrice({ relics: [] }, 100) === 100, "merchant's ring: shop prices -20%");
   }
+  {   // potions are reusable: they refill after every battle, only the succubus takes one for good
+    const r = { potions: ['hint', 'thief', 'thief'] };
+    CS._test.refillPotions(r, { items: r.potions.slice() }, { items: [], stolen: ['thief'] });
+    ok(r.potions.join() === 'hint,thief', 'potions refill after a battle except the one the succubus stole');
+    CS.meta.levels.po_haste = 2; const k = CS._test.newRun(); delete CS.meta.levels.po_haste;
+    ok(k.potions.filter(x => x === 'haste').length === 2 && CS.meta.counts.potions.haste, 'permanent shop potions start every run in the bag');
+  }
   {   // veteran pieces: a named roster mirrors the army; survivors of won battles earn medals that pay coins
     const r = CS._test.newRun(); r.army = { p: 3, n: 1, b: 0, r: 0, q: 0 }; CS._test.syncRoster(r);
     ok(r.roster.p.length === 3 && r.roster.n.length === 1 && new Set(r.roster.p.map(v => v.name)).size === 3, 'veterans: every piece gets its own name');

@@ -15,7 +15,7 @@ Everything you need to fill in the itch.io "Create new project" form. Copy each 
 | **Short description or tagline** | Real chess, roguelite runs, and a cast of monsters. Start with a king and a few pawns, and survive. |
 | **Classification** | Games |
 | **Kind of project** | HTML |
-| **Release status** | In development (early alpha, v0.14.0) |
+| **Release status** | In development (early alpha, v0.15.0) |
 | **Pricing** | No payments (or "Donate" if you want tips) |
 | **Uploads** | `dist/checkmate-survivors-html5.zip`, and tick **"This file will be played in the browser"** |
 | **Viewport dimensions** | **1280 × 720** (the game's fixed reference resolution; it scales to any window and letterboxes). Tick **Fullscreen button** (there is also an in-game Fullscreen button). Leave "Mobile friendly" off for now. |
@@ -60,7 +60,7 @@ The rules of chess never change: real moves, castling, en passant and promotion.
 - **Elite monsters**: optional tough fights that always offer an amulet.
 - **Daily run**: the same map for everyone, every day.
 - **21 achievements** that pay Crowns, and options for sound and music volume, reduced animations and classic enemy pieces.
-- **Potions and amulets**: rewind, oracle hints, threat vision, time thief, foresight, banishment and more. Potions stack without limit and never sell out in the shop: a rich run is a strong run.
+- **Potions and amulets**: rewind, oracle hints, threat vision, time thief, foresight, banishment and more. Potions are reusable (they refill after every battle), stack without limit and never sell out in the shop: a rich run is a strong run. Buy them in the permanent shop to start every run with them.
 - **Veteran pieces**: every piece has a name. Survive won battles to earn bronze, silver and gold medals that pay coins. Reroll the shop when you don't like the offer (the first reroll is free).
 - **Permanent upgrades and an amulet collection**: earn Crowns every run, unlock lives, extra pawns and starting pieces, and buy amulets once to start every run with them.
 - **A gentle start**: the first steps are warm-up battles against weak monsters with simple goals.
@@ -71,7 +71,7 @@ The rules of chess never change: real moves, castling, en passant and promotion.
 ### How to play
 - Click a piece, then click where it should go (legal moves are highlighted).
 - Pick your path on the map. Each node shows its difficulty, clock and reward.
-- Use potions on your turn. They don't cost a move.
+- Use potions on your turn. They don't cost a move, and they refill after every battle.
 - If you lose a battle the run ends, unless you have a **Retry**. You keep your Crowns.
 
 ### Early alpha
@@ -118,7 +118,9 @@ Las reglas del ajedrez nunca cambian: movimientos reales, enroque, captura al pa
 
 ## Devlog post (optional, for launch)
 
-> **Checkmate Survivors v0.14.0 is out!** Your pieces have names now: survive battles to earn medals. Four new potions (Foresight shows the monster's threat, Banishment removes an enemy pawn, plus Haste and Gold), four new amulets, unlimited potion stacks and a full move from the Oracle Eye.
+> **Checkmate Survivors v0.15.0 is out!** Potions are reusable now: they refill after every battle. Potions you find unlock in the permanent shop, so you can start every run with them. The last move is clearly marked on the board, and monsters and bosses are easier again.
+
+> *(v0.14.0)* **Checkmate Survivors v0.14.0 is out!** Your pieces have names now: survive battles to earn medals. Four new potions (Foresight shows the monster's threat, Banishment removes an enemy pawn, plus Haste and Gold), four new amulets, unlimited potion stacks and a full move from the Oracle Eye.
 
 > *(v0.13.0)* **Checkmate Survivors v0.13.0 is out!** The bosses are gentler, especially the Hourglass Lich, and get tougher act by act. Potions of the same kind now stack in one bag slot with a counter, and the end of a run shows a summary: your toughest win, fastest mate, most valuable piece and who beat you.
 

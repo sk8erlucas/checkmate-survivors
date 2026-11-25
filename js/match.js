@@ -11,7 +11,7 @@ const T = (k, v) => root.I18N.t(k, v), h = UI.h;
 const SQ = 64;
 const COL = {
   light: '#8a7a9e', dark: '#4d3f63',
-  last: 'rgba(232,184,74,0.38)', sel: 'rgba(255,255,255,0.38)',
+  last: [232, 184, 74], lastFoe: [122, 192, 240], sel: 'rgba(255,255,255,0.38)',
   threatMine: 'rgba(224,82,79,0.50)', threatTheirs: 'rgba(111,207,122,0.45)',
 };
 function fmt(ms) {
@@ -118,7 +118,7 @@ class Match {
     this.faction = UI.classic ? null : SP.FACTIONS[this.enemy.id] ? this.enemy.id : 'rival';   // option: classic crimson pieces
     this.trait = D.ENEMIES.some(e => e.id === this.enemy.id) ? this.enemy.id : null;   // see TRAITS in docs
     this.hexed = null; this.petrified = false; this.howled = false; this.phase2 = false;
-    this.threatMove = null; this.banish = null; this.midas = false;
+    this.threatMove = null; this.banish = null; this.midas = false; this.stolen = [];   // stolen: potions lost for the whole run
     // veteran pieces: who stands on each of your squares (moves with them, cleared when captured)
     this.ids = cfg.ids ? cfg.ids.slice() : null; this.idHist = [];
     this.legalMoves = this.pos.legal();
@@ -313,7 +313,7 @@ class Match {
     if (!byPlayer && this.trait === 'dragon' && this.enemyMoves % 5 === 0) this.breathe();
     if (byPlayer && captured && this.relics.includes('fang')) { this.clock[this.pc] += 2000; this.floatText(to, '+2s', '#ff8aa0'); }
     if (webbed) { this.clock[this.pc] = Math.max(1000, this.clock[this.pc] - 1000); this.floatText(to, '-1s', '#c8a0ff'); if (!this.webTold) { this.webTold = true; UI.toast(T('toast.trait.spider'), 'bad'); } }
-    this.lastMove = { from, to };
+    this.lastMove = { from, to, foe: !byPlayer };
     const t0 = performance.now();
     this.anim = { from, to, piece, t0, dur: 160 };
     this.anim2 = null;
@@ -346,7 +346,7 @@ class Match {
         av.taunt(true); UI.sfx('hurt');
         if (this.trait === 'necromancer') { this.clock[this.ec] += 4000; this.floatText(e.capSq, '+4s', '#9aff7a'); }
         if (this.trait === 'succubus' && (e.captured & 7) >= C.KNIGHT && this.items.length) {
-          const it = this.items.splice(Math.floor(Math.random() * this.items.length), 1)[0];
+          const it = this.items.splice(Math.floor(Math.random() * this.items.length), 1)[0]; this.stolen.push(it);
           UI.toast(T('toast.trait.succubus', { p: T('item.' + it + '.name') }), 'bad'); UI.sfx('hex');
         }
         if (this.trait === 'goblin' && this.cfg.onSteal) { const c = this.cfg.onSteal(2); if (c) UI.toast(T('toast.trait.goblin', { c }), 'bad'); }
@@ -455,7 +455,7 @@ class Match {
         if (this.ids) { this.idHist.pop(); this.ids = this.idHist.pop(); }
         this.playerMoves--; this.enemyMoves--;
         const prev = this.log[this.log.length - 1];
-        this.lastMove = prev ? { from: prev.from, to: prev.to } : null;
+        this.lastMove = prev ? { from: prev.from, to: prev.to, foe: prev.mover === 'e' } : null;
         this.legalMoves = this.pos.legal(); this.selected = -1; this.targets = null; this.hintMove = null; this.threatSqs = null; this.threatMove = null; this.anim = null; this.anim2 = null; this.fx = [];
         if (this.relics.includes('lantern')) this.markThreats();
         break;
@@ -762,7 +762,14 @@ class Match {
       ctx.fillText(String((this.flip ? i : 7 - i) + 1), 3, i * SQ + 12);
     }
     const fillSq = (sq, color) => { const p = this.xy(sq); ctx.fillStyle = color; ctx.fillRect(p[0], p[1], SQ, SQ); };
-    if (this.lastMove && !this.reviewPos) { fillSq(this.lastMove.from, COL.last); fillSq(this.lastMove.to, COL.last); }
+    if (this.lastMove && !this.reviewPos) {
+      // last move: where it came from (faint, hollow ring) and where it went (strong, framed). Gold = yours, blue = the monster's.
+      const L = this.lastMove, c = (L.foe ? COL.lastFoe : COL.last).join(','), [fx, fy] = this.xy(L.from), [tx, ty] = this.xy(L.to);
+      ctx.fillStyle = 'rgba(' + c + ',0.30)'; ctx.fillRect(fx, fy, SQ, SQ);
+      ctx.strokeStyle = 'rgba(' + c + ',0.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(fx + 32, fy + 32, 10, 0, 6.3); ctx.stroke();
+      ctx.fillStyle = 'rgba(' + c + ',0.50)'; ctx.fillRect(tx, ty, SQ, SQ);
+      ctx.strokeStyle = 'rgba(' + c + ',0.95)'; ctx.lineWidth = 4; ctx.strokeRect(tx + 2, ty + 2, SQ - 4, SQ - 4);
+    }
     if (this.threatSqs) { this.threatSqs.mine.forEach(s => fillSq(s, COL.threatMine)); this.threatSqs.theirs.forEach(s => fillSq(s, COL.threatTheirs)); }
     if (this.selected >= 0) fillSq(this.selected, COL.sel);
     if (this.hintMove && !this.reviewPos) { fillSq(C.mFrom(this.hintMove), 'rgba(232,184,74,0.45)'); fillSq(C.mTo(this.hintMove), 'rgba(232,184,74,0.45)'); }

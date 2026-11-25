@@ -32,7 +32,7 @@ function loadMeta() {
   CS.meta.stats = Object.assign({}, META_DEFAULT.stats, d.stats || {});
   root.I18N.setLang(CS.meta.lang || 'en'); UI.muted = !!CS.meta.muted; UI.musicOn = CS.meta.music !== false;
   CS.meta.opts = CS.meta.opts || {}; CS.meta.ach = CS.meta.ach || {}; CS.meta.daily = CS.meta.daily || {};
-  CS.meta.counts = Object.assign({ puzzles: 0, queens: 0, beaten: {}, record: {} }, CS.meta.counts);
+  CS.meta.counts = Object.assign({ puzzles: 0, queens: 0, beaten: {}, record: {}, potions: { hint: 1 } }, CS.meta.counts);
   applyOpts();
 }
 function saveMeta() { CS.meta.muted = UI.muted; CS.meta.music = UI.musicOn; CS.meta.lang = root.I18N.getLang(); UI.store.save(CS.meta); }
@@ -112,16 +112,25 @@ function newRun() {
   const relics = D.META.filter(u => u.amulet && lvl(u.id)).map(u => u.amulet);
   const run = { army, coins: 20, retries: 1 + lvl('lives') + (relics.includes('feather') ? 1 : 0), potions: ['hint'], relics, map: null, cur: null, stats: { nodes: 0, wins: 0 } };
   if (lvl('starter')) run.potions.push('hourglass', 'rewind');
+  for (const u of D.META) if (u.potion) for (let i = 0; i < lvl(u.id); i++) run.potions.push(u.potion);
+  run.potions.forEach(seePotion);
   run.map = genMap();
   return run;
 }
+// potions you have held at least once unlock in the permanent shop
+function seePotion(id) { const c = CS.meta.counts = CS.meta.counts || {}, p = c.potions = c.potions || {}; if (!p[id]) { p[id] = 1; saveMeta(); } }
 function addPotion(id) {
-  const run = CS.run;
+  const run = CS.run; seePotion(id);
   if (!canAddPotion(run, id)) {
     const c = Math.floor(D.POTIONS[id].price / 2);
     run.coins += c; UI.toast(T('toast.bagFull', { c }), 'bad'); return false;
   }
   run.potions.push(id); return true;
+}
+// potions are reusable: the bag refills after every battle. Only potions stolen by the succubus are gone for good.
+function refillPotions(run, cfg, m) {
+  for (const it of m.stolen) { const i = run.potions.indexOf(it); if (i >= 0) run.potions.splice(i, 1); }
+  if (cfg.items.length - m.items.length - m.stolen.length > 0) UI.toast(T('toast.refill'));
 }
 // ------------------------------------------------------------------ veteran pieces
 // every piece of the army has a name and counts the won battles it survived. run.roster mirrors the
@@ -401,10 +410,11 @@ function trackMatch(res, m, cfg, node) {
   const queens = mine.filter(l => l.cap === C.QUEEN).length;
   if (queens) { c.queens += queens; if (c.queens >= 5) unlock('queenHunter'); }
   if (mine.some(l => l.san.includes('='))) unlock('promote');
-  if (m.items.length < cfg.items.length) CS.run.usedPotion = true;
+  const drunk = cfg.items.length - m.items.length - m.stolen.length;
+  if (drunk > 0) CS.run.usedPotion = true;
   // run summary, shown when the run ends: toughest win, fastest mate, most valuable piece, potions drunk
   const monster = D.ENEMIES.find(e => e.id === cfg.enemy.id), sum = CS.run.sum = CS.run.sum || { cap: {}, drunk: 0 };
-  sum.drunk += Math.max(0, cfg.items.length - m.items.length);
+  sum.drunk += Math.max(0, drunk);
   for (const l of mine) if (l.cap) { const k = 'NBRQK'.includes(l.san[0]) ? l.san[0].toLowerCase() : 'p'; sum.cap[k] = (sum.cap[k] || 0) + CAP_VAL[l.cap]; }
   if (res.win && monster) {
     const rank = (monster.act || 1) * 10 + TIER_RANK[monster.tier];
@@ -535,6 +545,7 @@ function showHelp() {
 }
 function metaIcon(u) {
   if (u.amulet) return icon(D.RELICS[u.amulet].shape, D.RELICS[u.amulet].color, null, 'big');
+  if (u.potion) return icon('potion', D.POTIONS[u.potion].color, { glyph: D.POTIONS[u.potion].glyph }, 'big');
   if (['pawn', 'knight', 'bishop', 'rook'].includes(u.id)) return pieceImg({ pawn: 'p', knight: 'n', bishop: 'b', rook: 'r' }[u.id]);
   const colors = { lives: '#e87aa8', slots: '#a07850', bank: '#e8b84a', purse: '#f0d060', starter: '#58c47a' };
   return icon(u.shape, colors[u.id] || '#e8b84a', u.id === 'starter' ? { glyph: 'hourglass' } : null, 'big');
@@ -543,9 +554,12 @@ function showMetaShop() {
   const m = CS.meta;
   const metaCard = u => {
     const L = lvl(u.id), maxed = L >= u.max, cost = u.cost[L], can = !maxed && m.crowns >= cost;
-    const name = u.amulet ? T('relic.' + u.amulet + '.name') : T('meta.' + u.id + '.name');
-    const desc = u.amulet === 'feather' ? T('meta.featherDesc') : u.amulet ? T('relic.' + u.amulet + '.desc') + ' ' + T('meta.amuletNote') : T('meta.' + u.id + '.desc');
-    return card('div', u.amulet ? 'relic' : 'upgrade', u.amulet ? D.RELICS[u.amulet].color : null, metaIcon(u), name, desc, [
+    if (u.potion && !L && !(m.counts.potions || {})[u.potion])   // not found yet: a mystery bottle
+      return card('div', 'potion', '#4a3b66', icon('potion', '#6a6080', null, 'big'), '???', T('meta.potionLocked'), null, 'locked');
+    const name = u.amulet ? T('relic.' + u.amulet + '.name') : u.potion ? T('item.' + u.potion + '.name') : T('meta.' + u.id + '.name');
+    const desc = u.amulet === 'feather' ? T('meta.featherDesc') : u.amulet ? T('relic.' + u.amulet + '.desc') + ' ' + T('meta.amuletNote')
+      : u.potion ? T('item.' + u.potion + '.desc') + ' ' + T('meta.potionNote') : T('meta.' + u.id + '.desc');
+    return card('div', u.amulet ? 'relic' : u.potion ? 'potion' : 'upgrade', u.amulet ? D.RELICS[u.amulet].color : u.potion ? D.POTIONS[u.potion].color : null, metaIcon(u), name, desc, [
       u.amulet ? null : h('div', { class: 'small lvl' }, T('meta.level', { a: L, n: u.max })),
       maxed ? h('div', { class: 'tag' }, u.amulet ? T('meta.owned') : T('meta.maxed')) :
         priceBtn(cost, can, () => { m.crowns -= cost; m.levels[u.id] = L + 1; saveMeta(); UI.sfx('buy'); if (D.META.every(x => !x.amulet || lvl(x.id))) unlock('collector'); showMetaShop(); }, true)], maxed ? (u.amulet ? 'owned' : 'maxed') : (can ? 'buyable' : ''));
@@ -554,7 +568,8 @@ function showMetaShop() {
   UI.screen(h('div', { class: 'screen' },
     h('div', { class: 'row between' }, h('h2', null, T('title.shop')), h('div', { class: 'stat' }, icon('boss', '#e8b84a', null, 'chip'), h('b', null, m.crowns + ' ' + T('crowns')))),
     h('p', { class: 'muted' }, T('meta.intro') + ' ' + T('meta.progress', { a: owned, n: D.META.length })),
-    h('h3', { class: 'section' }, T('meta.upgrades')), h('div', { class: 'grid' }, D.META.filter(u => !u.amulet).map(metaCard)),
+    h('h3', { class: 'section' }, T('meta.upgrades')), h('div', { class: 'grid' }, D.META.filter(u => !u.amulet && !u.potion).map(metaCard)),
+    h('h3', { class: 'section' }, T('meta.potions')), h('p', { class: 'muted small' }, T('meta.potionsIntro')), h('div', { class: 'grid' }, D.META.filter(u => u.potion).map(metaCard)),
     h('h3', { class: 'section' }, T('meta.amulets')), h('p', { class: 'muted small' }, T('meta.amuletsIntro')), h('div', { class: 'grid' }, D.META.filter(u => u.amulet).map(metaCard)),
     h('div', { class: 'row center' }, btn(T('back'), showTitle))));
 }
@@ -768,7 +783,7 @@ function onMatchEnd(res, m, cfg, node, snapshot) {
   const run = CS.run;
   trackMatch(res, m, cfg, node);
   if (res.win) {
-    run.potions = m.items.slice();
+    refillPotions(run, cfg, m);
     const vet = rewardVets(run, m);
     const coins = Math.round(coinReward(node.tc ? node : Object.assign({ tc: 'rapid' }, node)) * (m.midas ? 1.5 : 1)) + vet;
     run.coins += coins; run.stats.wins++; setPending('rewards', node);
@@ -839,7 +854,7 @@ function arenaRound(n) {
     onSteal: c => { const t = Math.min(c, run.coins); run.coins -= t; return t; },
   };
   cfg.onEnd = (res, m) => {
-    run.potions = m.items.slice();
+    refillPotions(run, cfg, m);
     const prize = arenaPrize(n, A.round);
     trackMatch(res, m, cfg, { type: 'arena', tc: ARENA.tc });
     if (res.win) { A.round++; A.won += prize; run.coins += prize; run.stats.wins++; saveRun(); if (A.round >= ARENA.rounds.length) unlock('arena'); }
@@ -958,7 +973,7 @@ function showShop(n) {
   };
   const cards = [];
   for (const e of S.potions) cards.push(shopCard(e, 'potion', D.POTIONS[e.id].color, potionIcon(e.id), T('item.' + e.id + '.name'), potionDesc(e.id) + ' ' + T('shop.restock'), D.POTIONS[e.id].price,
-    () => { if (!canAddPotion(run, e.id)) { UI.toast(T('shop.bagFull'), 'bad'); return false; } run.potions.push(e.id); return true; }, true));
+    () => { if (!canAddPotion(run, e.id)) { UI.toast(T('shop.bagFull'), 'bad'); return false; } seePotion(e.id); run.potions.push(e.id); return true; }, true));
   if (S.relic) cards.push(shopCard(S.relic, 'relic', D.RELICS[S.relic.id].color, relicIcon(S.relic.id), T('relic.' + S.relic.id + '.name'), T('relic.' + S.relic.id + '.desc'), D.RELICS[S.relic.id].price, () => { addRelic(S.relic.id); return true; }));
   for (const e of S.pieces) cards.push(shopCard(e, 'piece', null, pieceImg(e.k), T('piece.' + PIECE_NAME[e.k]), T('reward.piece'), D.PRICE[e.k], () => { run.army[e.k]++; return true; }));
   const rc = rerollCost(n.rerolls), canReroll = run.coins >= rc;
@@ -1051,5 +1066,5 @@ function showSplash() {
     h('div', { class: 'version' }, T('title.version', { v: D.VERSION }))));
 }
 CS.init = function () { loadMeta(); if (UI.audioAvailable()) showSplash(); else showTitle(); };
-CS._test = { cavalry, showActClear, showBestiary, unlock, startDaily, seeded, setRand: f => { rand = f; }, continueRun, savedRun, genMap, buildEnemyArmy, setupFEN, newRun, armyValue, makeRewards, EVENTS, reachable, potionStacks, canAddPotion, showMap, endRun, startDuel, syncRoster, vetIds, rewardVets, shopPrice };
+CS._test = { cavalry, showActClear, showBestiary, unlock, startDaily, seeded, setRand: f => { rand = f; }, continueRun, savedRun, genMap, buildEnemyArmy, setupFEN, newRun, armyValue, makeRewards, EVENTS, reachable, potionStacks, canAddPotion, showMap, endRun, startDuel, syncRoster, vetIds, rewardVets, shopPrice, refillPotions };
 })(window);
