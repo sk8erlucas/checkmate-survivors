@@ -33,6 +33,8 @@ function loadMeta() {
   root.I18N.setLang(CS.meta.lang || 'en'); UI.muted = !!CS.meta.muted; UI.musicOn = CS.meta.music !== false;
   CS.meta.opts = CS.meta.opts || {}; CS.meta.ach = CS.meta.ach || {}; CS.meta.daily = CS.meta.daily || {};
   CS.meta.counts = Object.assign({ puzzles: 0, queens: 0, beaten: {}, record: {}, potions: { hint: 1 } }, CS.meta.counts);
+  // Saves made before Ascension already awarded this achievement for beating the final boss.
+  CS.meta.ascension = d.ascension == null ? (CS.meta.ach.shadowking ? 1 : 0) : ascensionLevel(d.ascension);
   applyOpts();
 }
 function saveMeta() { CS.meta.muted = UI.muted; CS.meta.music = UI.musicOn; CS.meta.lang = root.I18N.getLang(); UI.store.save(CS.meta); }
@@ -107,12 +109,17 @@ function potionStacks(list) {
 }
 const slotsUsed = run => potionStacks(run.potions).length;
 const canAddPotion = (run, id) => potionStacks(run.potions.concat(id)).length <= slotsOf(run);
-function newRun() {
+const ascensionLevel = n => Number.isInteger(n) && D.ASCENSION[n] ? n : 0;
+const runAscension = run => run.daily ? 0 : ascensionLevel(run.ascension);
+const ascensionRules = run => D.ASCENSION[runAscension(run)];
+const ascensionLabel = n => T('ascension.level', { n });
+function newRun(ascension = 0) {
   const army = { p: 5 + lvl('pawn'), n: lvl('knight') ? 1 : 0, b: lvl('bishop') ? 1 : 0, r: lvl('rook') ? 1 : 0, q: 0 };
   const relics = D.META.filter(u => u.amulet && lvl(u.id)).map(u => u.amulet);
   const run = { army, coins: 20, retries: 1 + lvl('lives') + (relics.includes('feather') ? 1 : 0), potions: ['hint'], relics, map: null, cur: null, stats: { nodes: 0, wins: 0 } };
   if (lvl('starter')) run.potions.push('hourglass', 'rewind');
   for (const u of D.META) if (u.potion) for (let i = 0; i < lvl(u.id); i++) run.potions.push(u.potion);
+  if (ascensionLevel(ascension)) run.ascension = ascension;
   run.potions.forEach(seePotion);
   run.map = genMap();
   return run;
@@ -383,6 +390,7 @@ function runHeader() {
     h('div', { class: 'stat' }, coinIcon(), h('b', null, run.coins)),
     h('div', { class: 'stat', title: T('hud.retriesTip') }, icon('heart', '#e87aa8', null, 'chip'), h('b', null, run.retries)),
     army, pots, rel,
+    runAscension(run) ? h('span', { class: 'ascension-badge' }, ascensionLabel(runAscension(run))) : null,
     h('button', { class: 'btn small', onclick: UI.fullscreen }, T('ui.fullscreen')),
     h('button', { class: 'btn small danger', onclick: () => { if (root.confirm(T('hud.confirmAbandon'))) endRun(false); } }, T('hud.abandon')));
 }
@@ -512,9 +520,27 @@ function startDaily() {
   showMap();
 }
 
-function startRunConfirm() {
-  if (savedRun() && !root.confirm(T('title.confirmNew'))) return;
-  startRun();
+function startRunConfirm(ascension = 0) {
+  if (ascension > CS.meta.ascension || (savedRun() && !root.confirm(T('title.confirmNew')))) return false;
+  startRun(ascension);
+  return true;
+}
+function showAscension() {
+  const unlocked = CS.meta.ascension;
+  const levels = D.ASCENSION.slice(1).map((rules, i) => {
+    const n = i + 1, available = n <= unlocked;
+    const mods = [T('ascension.clock', { p: 100 - rules.clock })];
+    if (rules.army > 100) mods.push(T('ascension.army', { p: rules.army - 100 }));
+    if (rules.shop > 100) mods.push(T('ascension.shop', { p: rules.shop - 100 }));
+    return h('div', { class: 'panel ascension-level' },
+      h('h3', null, ascensionLabel(n)), h('b', { class: 'gold' }, T('ascension.bonus', { p: rules.bonus })),
+      h('ul', null, mods.map(label => h('li', null, label))),
+      available ? btn(T('ascension.start', { n }), () => { if (startRunConfirm(n)) md.close(); }, 'primary')
+        : h('div', { class: 'muted small' }, n === 1 ? T('ascension.unlockFirst') : T('ascension.unlockNext', { n: n - 1 })));
+  });
+  const md = UI.modal(h('div', null, h('h2', null, T('ascension.title')), h('p', { class: 'muted' }, T('ascension.intro')),
+    h('div', { class: 'ascension-grid' }, levels), h('div', { class: 'row center' }, btn(T('close'), () => md.close()))));
+  md.el.classList.add('ascension-overlay');
 }
 function showTitle() {
   const m = CS.meta, lang = root.I18N.getLang(), saved = savedRun();
@@ -526,6 +552,7 @@ function showTitle() {
     h('div', { class: 'menu' },
       saved ? btn(T('title.continue'), continueRun, 'primary') : null,
       btn(T('title.start'), startRunConfirm, saved ? '' : 'primary'),
+      btn(T('ascension.title'), showAscension, 'ascension-btn'),
       btn(T('title.daily', { d: today() }) + (m.daily.date === today() ? '  \u00b7 ' + T('title.dailyBest', { n: m.daily.best }) : ''), startDaily, 'daily-btn'),
       btn(T('title.shop') + '  (' + m.crowns + ' ' + T('crowns') + ')', showMetaShop),
       h('div', { class: 'row center' },
@@ -575,7 +602,7 @@ function showMetaShop() {
 }
 
 // ------------------------------------------------------------------ map
-function startRun() { CS.run = newRun(); showMap(); }
+function startRun(ascension = 0) { CS.run = newRun(ascension); showMap(); }
 const ACT_MUSIC = { 1: 'menu', 2: 'crypt', 3: 'castle' };   // the map and the screens between battles play the act's theme
 function nodeTitleText(n) {
   if (n.type === 'duel' || n.type === 'boss' || n.type === 'elite') return T('enemy.' + n.enemyId + '.name');
@@ -664,6 +691,8 @@ function showMap() {
 function drawEdges(inner, svg, run, reach) {
   const ir = inner.getBoundingClientRect();
   svg.setAttribute('width', inner.scrollWidth); svg.setAttribute('height', inner.scrollHeight);
+  // DOM rectangles include the stage zoom; SVG path coordinates are in layout pixels.
+  const zoom = ir.width / (inner.offsetWidth || inner.scrollWidth) || 1;
   const NS = 'http://www.w3.org/2000/svg';
   const medal = el => (el.querySelector && el.querySelector('.medal')) || el;
   run.map.layers.forEach((layer, l) => {
@@ -673,7 +702,8 @@ function drawEdges(inner, svg, run, reach) {
       for (const j of a.next) {
         const b = run.map.layers[l + 1][j], eb = inner.querySelector('[data-id="' + b.id + '"]'); if (!eb) continue;
         const ra = medal(ea).getBoundingClientRect(), rb = medal(eb).getBoundingClientRect();
-        const x1 = ra.right - ir.left + 2, y1 = ra.top + ra.height / 2 - ir.top, x2 = rb.left - ir.left - 2, y2 = rb.top + rb.height / 2 - ir.top, dx = (x2 - x1) / 2;
+        const x1 = (ra.right - ir.left) / zoom + 2, y1 = (ra.top + ra.height / 2 - ir.top) / zoom;
+        const x2 = (rb.left - ir.left) / zoom - 2, y2 = (rb.top + rb.height / 2 - ir.top) / zoom, dx = (x2 - x1) / 2;
         const path = document.createElementNS(NS, 'path');
         path.setAttribute('d', 'M' + x1 + ' ' + y1 + ' C' + (x1 + dx) + ' ' + y1 + ' ' + (x2 - dx) + ' ' + y2 + ' ' + x2 + ' ' + y2);
         path.setAttribute('class', a.done ? (b.done ? 'walked' : (reach.has(b) ? 'open' : 'dim')) : 'dim');
@@ -693,11 +723,13 @@ function openNode(n) {
     row(T('node.trait'), h('span', { class: 'trait', title: T('trait.' + e.id + '.desc') }, T('trait.' + e.id + '.name') + ': ' + T('trait.' + e.id + '.desc')));
     row(T('node.difficulty'), h('span', { style: { color: D.DIFFS[n.diff].color } }, T('diff.' + n.diff)));
     row(T('match.objective'), T('obj.' + n.objType, { n: objN(n.objType, n.diff) }));
-    row(T('match.time'), tc.base + 's' + (tc.inc ? ' +' + tc.inc + 's' : '') + '  (' + T('tc.' + n.tc) + ')');
+    row(T('match.time'), clockPreview(timeFor(tc.base, tc.inc)) + '  (' + T('tc.' + n.tc) + ')');
     row(T('node.side'), n.black ? h('span', { class: 'nblack' }, T('node.black')) : T('node.white'));
     row(T('node.reward'), '~' + coinReward(n) + ' ' + T('coins') + ' + ' + T('node.rewardPick'));
   } else if (n.type === 'arena') {
+    const tc = D.TIMECTRL[ARENA.tc];
     row(T('node.rounds'), ARENA.rounds.length);
+    row(T('match.time'), clockPreview(timeFor(tc.base, tc.inc)));
     row(T('node.reward'), ARENA.rounds.map((_, i) => arenaPrize(n, i)).join(' / ') + ' ' + T('coins'));
   } else if (n.type === 'rush') {
     row(T('node.duration'), Math.round(rushTime() / 1000) + 's' + (rushTwo() ? '  (' + T('rush.two') + ')' : ''));
@@ -706,7 +738,7 @@ function openNode(n) {
     const sc = D.SCENARIOS.find(s => s.id === n.scenarioId);
     row(T('node.difficulty'), h('span', { style: { color: D.DIFFS[sc.diff].color } }, T('diff.' + sc.diff)));
     row(T('match.objective'), T('obj.' + sc.obj.type, { n: sc.obj.n }));
-    row(T('match.time'), sc.time + 's');
+    row(T('match.time'), clockPreview(timeFor(sc.time, 0)));
     row(T('node.reward'), '~' + coinReward(Object.assign({ tc: 'rapid' }, n)) + ' ' + T('coins') + ' + ' + T('node.rewardPick'));
   }
   const desc = n.type === 'scenario' ? T('scenario.' + n.scenarioId + '.desc') : T('node.' + n.type + '.desc');
@@ -728,10 +760,12 @@ function enterNode(n) {
 }
 
 // ------------------------------------------------------------------ matches
+const clockPreview = time => (time.playerMs / 1000) + 's' + (time.playerInc ? ' +' + time.playerInc / 1000 + 's' : '');
+const enemyBudget = (run, points) => Math.max(2, Math.round(points * ascensionRules(run).army / 100));
 function timeFor(baseSec, incSec) {
   const run = CS.run;
   return {
-    playerMs: baseSec * 1000 + 5000 * lvl('bank') + (run.relics.includes('watch') ? 10000 : 0),
+    playerMs: Math.ceil(baseSec * ascensionRules(run).clock / 100) * 1000 + 5000 * lvl('bank') + (run.relics.includes('watch') ? 10000 : 0),
     enemyMs: baseSec * 1000,
     playerInc: (incSec + (run.relics.includes('charm') ? 1 : 0)) * 1000, enemyInc: incSec * 1000,
   };
@@ -744,7 +778,7 @@ function startDuel(n) {
   const pv = armyValue(run.army);
   const ba = n.type === 'boss' ? D.BOSS_ACT[run.act || 1] : null;
   const bf = n.intro ? D.INTRO.budget : ba ? ba.budget : df.budget;
-  const budget = Math.max(2, Math.round(pv * bf[0] + bf[1]));
+  const budget = enemyBudget(run, pv * bf[0] + bf[1]);
   const objType = (n.objType === 'captureQueen' && (budget < 12 || e.id === 'headless')) || (n.objType === 'promote' && !run.army.p) ? 'mate' : n.objType;
   const ea = buildEnemyArmy(budget, objType === 'captureQueen' || e.id === 'shadowking');   // trait: the Shadow King always fields a queen
   if (e.id === 'skeleton' && ea.p < D.MAX_ARMY.p) ea.p++;   // trait: wall of bones
@@ -845,7 +879,7 @@ function showArena(n) {
 }
 function arenaRound(n) {
   const run = CS.run, A = n.arena, r = ARENA.rounds[A.round], e = D.ENEMIES.find(x => x.id === A.foes[A.round]), tc = D.TIMECTRL[ARENA.tc];
-  const ea = buildEnemyArmy(Math.max(2, Math.round(armyValue(run.army) * D.DIFFS[r.diff].budget[0])), false);
+  const ea = buildEnemyArmy(enemyBudget(run, armyValue(run.army) * D.DIFFS[r.diff].budget[0]), false);
   const pieces = D.PIECE_ORDER.reduce((t, k) => t + ea[k], 0);
   const cfg = {
     fen: setupFEN(run.army, ea), playerColor: 0, enemy: { id: e.id, style: e.style, tier: r.diff, thief: 0, hourglass: 0 },
@@ -956,7 +990,7 @@ function makeStock(run) {
   return { potions: [0, 1, 2].map(() => ({ id: randomPotion() })), relic: rl.length ? { id: pickOne(rl) } : null, pieces: pieces.map(k => ({ k })) };
 }
 const rerollCost = k => (k ? 10 * k : 0);       // 1st reroll free, then 10, 20, 30...
-const shopPrice = (run, p) => Math.round(p * (run.relics.includes('merchant') ? 0.8 : 1));
+const shopPrice = (run, p) => Math.round(p * ascensionRules(run).shop / 100 * (run.relics.includes('merchant') ? 0.8 : 1));
 function showShop(n) {
   const run = CS.run;
   if (!n.stock) { n.stock = makeStock(run); n.rerolls = n.rerolls || 0; }
@@ -1031,26 +1065,36 @@ function runSummary(run, victory) {
 function endRun(victory) {
   const run = CS.run, m = CS.meta;
   if (CS.match) { CS.match.destroy(); CS.match = null; }
-  const crowns = 5 + run.stats.wins * 5 + (run.stats.nodes - run.stats.wins) * 2 + (victory ? 40 * (run.act || 1) : 0) + Math.floor(run.coins / 10);
+  const ascension = runAscension(run);
+  const baseCrowns = 5 + run.stats.wins * 5 + (run.stats.nodes - run.stats.wins) * 2 + (victory ? 40 * (run.act || 1) : 0) + Math.floor(run.coins / 10);
+  const bonus = Math.round(baseCrowns * ascensionRules(run).bonus / 100), crowns = baseCrowns + bonus;
+  const finalVictory = victory && (run.act || 1) >= D.ACTS;
+  const nextAscension = Math.min(D.ASCENSION.length - 1, ascension + 1);
+  const unlockedAscension = finalVictory && nextAscension > m.ascension;
+  if (unlockedAscension) m.ascension = nextAscension;
   const cheapest = Math.min(...D.META.filter(u => lvl(u.id) < u.max).map(u => u.cost[lvl(u.id)]));
   m.crowns += crowns; m.stats.runs++; if (victory) m.stats.wins++;
   m.stats.bestNodes = Math.max(m.stats.bestNodes, run.stats.nodes);
   const step = run.cur ? run.cur.layer + 1 : 0;   // where the run ended, for balancing (last 30 runs)
   if (run.daily) { const d = m.daily; if (d.date !== run.daily) { d.date = run.daily; d.best = 0; } d.best = Math.max(d.best, step); unlock('daily'); }
-  m.stats.history = (m.stats.history || []).concat({ act: run.act || 1, step, nodes: run.stats.nodes, wins: run.stats.wins, victory: !!victory, by: victory ? null : run.lastFoe || null }).slice(-30);
+  m.stats.history = (m.stats.history || []).concat({ act: run.act || 1, step, nodes: run.stats.nodes, wins: run.stats.wins, ascension, victory: !!victory, by: victory ? null : run.lastFoe || null }).slice(-30);
   saveMeta(); CS.run = null; UI.store.saveRun(null);
   UI.sfx(victory ? 'win' : 'lose');
   UI.screen(h('div', { class: 'screen center-screen' },
-    h('h1', { class: victory ? 'good' : 'bad' }, victory && (run.act || 1) >= D.ACTS ? T('end.final') : victory ? T('end.victory') : T('end.defeat')),
-    h('p', null, victory && (run.act || 1) >= D.ACTS ? T('end.finalText') : victory ? T('end.victoryText') : T('end.defeatText')),
+    h('h1', { class: victory ? 'good' : 'bad' }, finalVictory ? T('end.final') : victory ? T('end.victory') : T('end.defeat')),
+    h('p', null, finalVictory ? T('end.finalText') : victory ? T('end.victoryText') : T('end.defeatText')),
+    unlockedAscension ? h('p', { class: 'tip' }, T('ascension.unlocked', { n: nextAscension })) : null,
     h('div', { class: 'row center end-panels' },
       h('div', { class: 'panel' },
         h('div', { class: 'drow' }, h('span', { class: 'muted' }, T('end.nodes')), h('b', null, run.stats.nodes)),
         h('div', { class: 'drow' }, h('span', { class: 'muted' }, T('end.wins')), h('b', null, run.stats.wins)),
-        h('div', { class: 'drow' }, h('span', { class: 'muted' }, T('end.crowns')), h('b', null, '+' + crowns))),
+        h('div', { class: 'drow' }, h('span', { class: 'muted' }, T('end.crowns')), h('b', null, '+' + crowns)),
+        ascension ? h('div', { class: 'drow' }, h('span', { class: 'muted' }, T('ascension.earned', { n: ascension })), h('b', { class: 'gold' }, '+' + bonus)) : null),
       runSummary(run, victory)),
     m.crowns >= cheapest ? h('p', { class: 'tip' }, T('end.canBuy')) : null,
-    h('div', { class: 'menu' }, btn(T('title.shop') + '  (' + m.crowns + ' ' + T('crowns') + ')', showMetaShop, 'primary'), btn(T('end.again'), startRun), btn(T('end.title'), showTitle))));
+    h('div', { class: 'menu' }, btn(T('title.shop') + '  (' + m.crowns + ' ' + T('crowns') + ')', showMetaShop, 'primary'), btn(T('end.again'), () => startRun(ascension)),
+      unlockedAscension ? btn(ascensionLabel(nextAscension), () => { showTitle(); showAscension(); }, 'ascension-btn') : null,
+      btn(T('end.title'), showTitle))));
 }
 
 // Browsers only allow audio after a user gesture: a "click to start" screen

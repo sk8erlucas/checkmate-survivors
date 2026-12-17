@@ -353,6 +353,93 @@ async function newStuff() {
   rm.playerMove(mate); await waitFor(() => R.state.score === 1, 3000, 'rush mate in two');
   R.finish(); ok(done && done.sc === 1 && done.c === 10, 'solving a mate in two scores and pays');
 }
+async function ascension() {
+  const t = CS._test, savedMeta = ctx.UI.store.load(), savedRun = t.savedRun();
+  ctx.UI.store.save({ ach: { shadowking: 1 } });
+  CS.init();
+  ok(CS.meta.ascension === 1, 'legacy Shadow King achievement unlocks Ascension 1');
+  ctx.UI.store.save({});
+  CS.init();
+  findBtn('Ascension').click();
+  ok(!findBtn('Start Ascension 1') && pageText().includes('Defeat the Shadow King'), 'a new profile can see the Ascension requirements');
+  findBtn('Close').click();
+  findBtn('Start Run').click();
+  CS.run.act = 2; CS.run.map = t.genMap(2);
+  t.showActClear(CS.run.map.layers[7][0]);
+  findBtn('Retire victorious').click();
+  ok(CS.meta.ascension === 0, 'early retirement does not unlock Ascension');
+
+  const winFinal = async () => {
+    CS.run.act = 3; CS.run.map = t.genMap(3);
+    const boss = CS.run.map.layers[7][0]; CS.run.cur = { layer: 7, idx: 0 };
+    t.startDuel(boss);
+    const m = CS.match; m.begin(); m.finish({ win: true, reason: 'mate' });
+    await waitFor(() => findBtn('Continue'), 3000, 'final battle result');
+    findBtn('Continue').click();
+  };
+  findBtn('New run').click();
+  await winFinal();
+  ok(CS.meta.ascension === 1 && pageText().includes('Ascension 1 unlocked!'), 'only the final victory unlocks Ascension 1');
+  findBtn('Ascension 1').click();
+  ok(!findBtn('Start Ascension 2'), 'higher levels cannot be selected early');
+  findBtn('Start Ascension 1').click();
+  const before = CS.meta.crowns;
+  ok(CS.run.ascension === 1 && t.savedRun().ascension === 1, 'a selected level is saved with the run');
+  CS.run = null; CS.init(); findBtn('Continue').click();
+  ok(CS.run.ascension === 1, 'Continue restores the selected Ascension');
+  const warmup = { diff: 'easy', enemyId: 'slime', tc: 'rapid', type: 'duel', intro: true, objType: 'mate' };
+  t.startDuel(warmup);
+  ok(CS.match.cfg.time.playerMs === 128000 && CS.match.cfg.time.enemyMs === 150000 && CS.match.cfg.time.playerInc === 3000,
+    'Ascension changes your base clock and preserves the enemy clock and increment');
+  CS.match.destroy(); CS.match = null;
+  await winFinal();
+  const base = 5 + 5 + 120 + Math.floor((20 + Math.round(48 * 2 * 4)) / 10);
+  ok(CS.meta.ascension === 2 && ctx.UI.store.load().ascension === 2 &&
+    CS.meta.crowns - before === base + Math.round(base * 0.25), 'winning Ascension 1 pays the bonus and persists Ascension 2');
+
+  findBtn('Ascension 2').click(); findBtn('Start Ascension 2').click();
+  CS.run.army = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  const normal = { diff: 'normal', enemyId: 'slime', tc: 'rapid', type: 'duel', objType: 'mate' };
+  t.setRand(t.seeded(42)); t.startDuel(normal);
+  const tougher = CS.match.pos.board.filter(p => p && (p >> 3) === C.BLACK);
+  CS.match.destroy(); CS.match = null;
+  await winFinal();
+  ok(CS.meta.ascension === 3 && t.shopPrice({ ascension: 3, relics: ['merchant'] }, 100) === 100,
+    'winning Ascension 2 unlocks rank 3, whose markup combines with the merchant discount');
+  findBtn('Main menu').click(); findBtn('Start Run').click();
+  CS.run.army = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  t.setRand(t.seeded(42)); t.startDuel(normal); t.setRand(Math.random);
+  const regular = CS.match.pos.board.filter(p => p && (p >> 3) === C.BLACK);
+  const value = ps => ps.reduce((a, p) => a + [0, 1, 3, 3, 5, 9, 0][p & 7], 0);
+  ok(value(tougher) > value(regular), 'Ascension 2 actually equips the same opponent with a stronger army');
+  CS.match.destroy(); CS.match = null;
+  t.startDaily();
+  ok(!CS.run.ascension && CS.run.daily && t.shopPrice(CS.run, 100) === 100, 'daily run keeps the standard balance after unlocking challenges');
+  ctx.UI.store.save(savedMeta); ctx.UI.store.saveRun(savedRun); CS.run = null; CS.init();
+}
+
+function battleReplay() {
+  const lang = I18N.getLang(); I18N.setLang('en');
+  const m = new ctx.Match({ fen: '4k3/pp6/8/8/8/8/3P4/4K3 b - - 0 1', playerColor: C.BLACK,
+    enemy: { id: 'rival', style: 'balanced', tier: 'easy' }, objective: { type: 'mate' }, items: ['banish'], relics: [],
+    time: { playerMs: 60000, enemyMs: 60000, playerInc: 0, enemyInc: 0 }, onEnd() {} });
+  const parent = new N('div'); body.appendChild(parent);
+  m.mount(parent); m.begin(); m.scheduleAI = () => {};
+  m.useItem('banish'); m.onSquare(11);
+  m.onSquare(48); m.onSquare(32);
+  const initial = m.cfg.fen, final = m.pos.toFEN();
+  m.finish({ win: false, reason: 'resign' });
+  m.showResult('Battle over', '', [], false);
+  findBtn('Replay moves').click();
+  ok(m.flip && m.reviewPos.toFEN() === initial && !findBtn('Previous'), 'replay opens at the exact starting position with the board still flipped');
+  findBtn('Next').click();
+  ok(!m.reviewPos.board[11] && m.reviewPos.turn === C.BLACK && pageText().includes('Pawn banished from d2'), 'replay shows banishment without advancing the turn');
+  findBtn('End').click();
+  ok(m.reviewPos.toFEN() === final && m.replayLast.to === 32 && !findBtn('Next'), 'replay reaches the exact final board with the last move marked');
+  findBtn('Back').click();
+  ok(!m.reviewPos && m.pos.toFEN() === final && m.result.reason === 'resign' && findBtn('Replay moves'), 'returning from replay preserves the result and board');
+  m.destroy(); parent.remove(); I18N.setLang(lang);
+}
 async function rushMode() {
   const R = ctx.Rush;
   let bad = 0;
@@ -375,7 +462,7 @@ async function rushMode() {
   R.finish(); ok(done && done.score === 1 && done.coins === 5, 'finishing Mate Rush pays coins per mate');
 }
 (async () => {
-  try { structural(); await extras(); await newStuff(); await objectives(); await rushMode(); await fullRun(true); for (let i = 0; i < 8 && !['duel', 'scenario', 'shop', 'event', 'rest', 'boss', 'rush', 'arena'].every(k => kinds.has(k)); i++) await fullRun(false); console.log('     node types visited:', [...kinds].join(', ')); ok(['duel', 'scenario', 'shop', 'event', 'rest', 'boss', 'rush', 'arena'].every(k => kinds.has(k)), 'all node types were played through the UI'); await endAndLanguage(); } catch (e) { fail++; console.log('EXCEPTION', e && e.stack || e); }
+  try { structural(); await extras(); await newStuff(); await objectives(); await rushMode(); await fullRun(true); for (let i = 0; i < 8 && !['duel', 'scenario', 'shop', 'event', 'rest', 'boss', 'rush', 'arena'].every(k => kinds.has(k)); i++) await fullRun(false); console.log('     node types visited:', [...kinds].join(', ')); ok(['duel', 'scenario', 'shop', 'event', 'rest', 'boss', 'rush', 'arena'].every(k => kinds.has(k)), 'all node types were played through the UI'); await endAndLanguage(); await ascension(); battleReplay(); } catch (e) { fail++; console.log('EXCEPTION', e && e.stack || e); }
   console.log(fail ? `\n${fail} FAILURES` : '\nALL SMOKE TESTS PASSED');
   process.exit(fail ? 1 : 0);
 })();

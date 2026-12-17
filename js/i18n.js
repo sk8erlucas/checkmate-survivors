@@ -9,6 +9,18 @@ const DICT = { en: {}, es: {} };
 let lang = 'en';
 DICT.en = {
   // v0.11: review, Black, bestiary, volume
+  'replay.button': 'Replay moves', 'replay.title': 'Battle replay', 'replay.step': '{a} / {n}',
+  'replay.initial': 'Starting position', 'replay.banish': 'Pawn banished from {sq}',
+  'replay.first': 'Start', 'replay.prev': 'Previous', 'replay.next': 'Next', 'replay.last': 'End',
+  'ascension.title': 'Ascension', 'ascension.level': 'Ascension {n}', 'ascension.start': 'Start Ascension {n}',
+  'ascension.intro': 'Replay the three acts with extra challenges. Each level keeps the previous modifiers.',
+  'ascension.clock': 'Your base clock time is reduced by {p}% in battles and puzzles. Mate Rush is unchanged.',
+  'ascension.army': 'Monsters get {p}% more points to build their armies.',
+  'ascension.shop': 'Items in shops cost {p}% more.',
+  'ascension.bonus': '+{p}% Crowns', 'ascension.earned': 'Ascension {n} bonus',
+  'ascension.unlockFirst': 'Defeat the Shadow King to unlock this level.',
+  'ascension.unlockNext': 'Defeat the Shadow King on Ascension {n} to unlock this level.',
+  'ascension.unlocked': 'Ascension {n} unlocked!',
   'review.button': 'Review the game', 'review.title': 'Battle review', 'review.analyzing': 'Analyzing your moves... {a} / {n}',
   'review.clean': 'No big mistakes. Well played!', 'review.back': 'Back', 'review.move': 'Your move {n}:', 'review.better': 'better was',
   'review.gain': 'It was worth about {v} pawns more.', 'review.mate': 'It led to a forced mate!', 'review.legend': 'Red: what you played. Gold: the better move.',
@@ -229,6 +241,18 @@ DICT.en = {
 };
 DICT.es = {
   // v0.11: repaso, negras, bestiario, volumen
+  'replay.button': 'Repetir jugadas', 'replay.title': 'Repetición de la batalla', 'replay.step': '{a} / {n}',
+  'replay.initial': 'Posición inicial', 'replay.banish': 'Peón desterrado de {sq}',
+  'replay.first': 'Inicio', 'replay.prev': 'Anterior', 'replay.next': 'Siguiente', 'replay.last': 'Final',
+  'ascension.title': 'Ascensión', 'ascension.level': 'Ascensión {n}', 'ascension.start': 'Empezar Ascensión {n}',
+  'ascension.intro': 'Volvé a recorrer los tres actos con desafíos extra. Cada nivel conserva los modificadores anteriores.',
+  'ascension.clock': 'Tenés {p}% menos tiempo base en batallas y puzzles. Mate Rush sigue igual.',
+  'ascension.army': 'Los monstruos tienen {p}% más puntos para armar sus ejércitos.',
+  'ascension.shop': 'Los artículos en las tiendas cuestan {p}% más.',
+  'ascension.bonus': '+{p}% Coronas', 'ascension.earned': 'Bono de Ascensión {n}',
+  'ascension.unlockFirst': 'Vencé al Rey Sombra para desbloquear este nivel.',
+  'ascension.unlockNext': 'Vencé al Rey Sombra en Ascensión {n} para desbloquear este nivel.',
+  'ascension.unlocked': '¡Desbloqueaste Ascensión {n}!',
   'review.button': 'Repasar la partida', 'review.title': 'Repaso de la batalla', 'review.analyzing': 'Analizando tus jugadas... {a} / {n}',
   'review.clean': 'Sin errores graves. ¡Bien jugado!', 'review.back': 'Volver', 'review.move': 'Tu jugada {n}:', 'review.better': 'era mejor',
   'review.gain': 'Valía unos {v} peones más.', 'review.mate': '¡Llevaba a un mate forzado!', 'review.legend': 'Rojo: lo que jugaste. Dorado: la jugada mejor.',

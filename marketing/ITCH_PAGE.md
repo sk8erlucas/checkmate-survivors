@@ -15,7 +15,7 @@ Everything you need to fill in the itch.io "Create new project" form. Copy each 
 | **Short description or tagline** | Real chess, roguelite runs, and a cast of monsters. Start with a king and a few pawns, and survive. |
 | **Classification** | Games |
 | **Kind of project** | HTML |
-| **Release status** | In development (early alpha, v0.15.0) |
+| **Release status** | In development (early alpha, v0.16.0) |
 | **Pricing** | No payments (or "Donate" if you want tips) |
 | **Uploads** | `dist/checkmate-survivors-html5.zip`, and tick **"This file will be played in the browser"** |
 | **Viewport dimensions** | **1280 × 720** (the game's fixed reference resolution; it scales to any window and letterboxes). Tick **Fullscreen button** (there is also an in-game Fullscreen button). Leave "Mobile friendly" off for now. |
@@ -52,7 +52,8 @@ The rules of chess never change: real moves, castling, en passant and promotion.
 - **The clock is a resource.** Bullet, blitz or rapid battles; potions that add time, freeze the enemy clock or steal seconds, and monsters that steal them back.
 - **Varied objectives**: checkmate, mate in N, survive N moves, capture the queen, capture N pieces or promote a pawn.
 - **Play Black now and then**: some duels hand the first move to the monster, for extra coins.
-- **Battle review**: after a game, see your costliest move on the board next to a better one. A gentle way to learn.
+- **Battle replay and review**: step through the whole game, or compare your costliest move with a better one.
+- **Ascension**: dethrone the Shadow King to unlock three optional levels with shorter clocks, stronger armies and pricier shops for extra Crowns.
 - **Bestiary**: every monster you have met, its trait and your record against it.
 - **Puzzles**: 15 hand-made positions, every one verified solvable. The first steps of a run are mostly puzzles, a quick way in.
 - **Mate Rush bonus nodes**: 60 seconds of random mate-in-one puzzles on the map (mates in two in the Castle). Every mate pays coins, every wrong move costs 10 seconds.
@@ -99,7 +100,8 @@ Las reglas del ajedrez nunca cambian: movimientos reales, enroque, captura al pa
 - **El reloj es un recurso**: batallas bullet, blitz o rápidas; pociones que suman tiempo, congelan el reloj rival o roban segundos, y monstruos que te los roban a vos.
 - **Objetivos variados**: mate, mate en N, sobrevivir, capturar la dama, capturar N piezas o coronar un peón.
 - **De vez en cuando jugás con negras**: algunos duelos le dan la primera jugada al monstruo, a cambio de más monedas.
-- **Repaso de la batalla**: al terminar, mirá en el tablero tu jugada más cara al lado de una mejor. Una forma amable de aprender.
+- **Repetición y repaso**: recorré la batalla jugada por jugada o compará la que más te costó con una mejor.
+- **Ascensión**: destroná al Rey Sombra para desbloquear tres niveles opcionales con menos tiempo, ejércitos más fuertes y tiendas más caras a cambio de más Coronas.
 - **Bestiario**: cada monstruo que conociste, su rasgo y tu récord contra él.
 - **15 puzzles** hechos a mano y verificados; los primeros pasos de la run son mayormente puzzles.
 - **Nodos bonus Mate Rush**: 60 segundos de mates en 1 generados al azar dentro del mapa (mates en 2 en el Castillo). Cada mate da monedas y cada error cuesta 10 segundos.
@@ -116,9 +118,18 @@ Las reglas del ajedrez nunca cambian: movimientos reales, enroque, captura al pa
 
 ---
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:24e664080a60b54ea0bd2405a40c06f02383f66e3d1a12dec0ba93d7f09b2b40 -->
+
 ## Devlog post (optional, for launch)
 
-> **Checkmate Survivors v0.15.0 is out!** Potions are reusable now: they refill after every battle. Potions you find unlock in the permanent shop, so you can start every run with them. The last move is clearly marked on the board, and monsters and bosses are easier again.
+> **Checkmate Survivors v0.16.0: Ascension and battle replay.** Beat the Shadow King to unlock three Ascension levels and earn more Crowns. After a battle, replay every move, from the starting position to the final board. Map routes also line up at smaller window sizes.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+> *(v0.15.0)* **Checkmate Survivors v0.15.0 is out!** Potions are reusable now: they refill after every battle. Potions you find unlock in the permanent shop, so you can start every run with them. The last move is clearly marked on the board, and monsters and bosses are easier again.
 
 > *(v0.14.0)* **Checkmate Survivors v0.14.0 is out!** Your pieces have names now: survive battles to earn medals. Four new potions (Foresight shows the monster's threat, Banishment removes an enemy pawn, plus Haste and Gold), four new amulets, unlimited potion stacks and a full move from the Oracle Eye.
 

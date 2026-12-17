@@ -1,7 +1,7 @@
 # Checkmate Survivors — Documento de diseño
 
 > Roguelite 2D de **ajedrez real** en pixel art. HTML5 + JavaScript puro, pensado para subirse a **itch.io**.
-> Idioma por defecto: **inglés** (selector de **español** en el menú). Última actualización: 25/11/2026 (**v0.15.0 · Early Alpha**, se muestra en el menú principal; la constante es `D.VERSION` en `data.js`).
+> Idioma por defecto: **inglés** (selector de **español** en el menú). Última actualización: 17/12/2026 (**v0.16.0 · Early Alpha**, se muestra en el menú principal; la constante es `D.VERSION` en `data.js`).
 > **Publicado** en itch.io: <https://fibonaku.itch.io/checkmate-survivors>
 
 ---
@@ -358,7 +358,7 @@ Para regenerar las capturas: abrir copias guionadas de `index.html` en Edge head
 
 ---
 
-## 11. Estado (v0.10.1 · Early Alpha) y hoja de ruta
+## 11. Estado (v0.16.0 · Early Alpha) y hoja de ruta
 
 **Hecho (resumen a v0.12):** motor completo, IA con 6 estilos, **3 actos** con 20 monstruos y 3 jefes, mapa ramificado con 9 tipos de nodo, 6 tipos de objetivo, relojes, 10 pociones, 11 amuletos, piezas veteranas, 8 eventos (3 con monstruos), 15 puzzles, Mate Rush (mates en 1 y en 2), Arena, Élite, tienda permanente con amuletos de colección, 21 logros, run del día, bestiario, repaso de partida, duelos con negras, guardado, EN/ES, sonido y música sintetizados con volumen.
 **v0.2:** retratos animados de rivales con barra de vida, daño, reacciones y frases; nueva dama; tarjetas rediseñadas; guardar/continuar run.
@@ -378,7 +378,6 @@ Para regenerar las capturas: abrir copias guionadas de `index.html` en Edge head
 **v0.12.0:** **Acto 3, El Castillo** (sección 14): 4 monstruos nuevos y el jefe final **Rey Sombra**, Mate Rush con **mates en 2**, música propia para las Catacumbas y el Castillo, 3 logros nuevos.
 
 **Pendiente / ideas (por prioridad):**
-1. **Niveles de desafío después de ganar** (tipo "Ascensión"): opcionales, se desbloquean al vencer al Rey Sombra. Cada nivel suma una dificultad (menos tiempo, rivales con más piezas, tienda más cara) a cambio de más Coronas. El comienzo de la run sin desafío no cambia.
 2. **Pieza "estrella" por monstruo** con efecto visual (la dama araña deja telaraña) y tema musical por monstruo.
 3. Más eventos con monstruos (hay 3, ninguno del Castillo todavía) y más puzzles (mate en 3–4, finales de peones, tácticas).
 4. **Escenario vertical 720×1280 para celular** (sección 18) y controles táctiles.
@@ -396,7 +395,28 @@ Para regenerar las capturas: abrir copias guionadas de `index.html` en Edge head
 
 ---
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4c6318ab13d7f88101dfaa63b299a67bb5a0738915be6de978f7b7deb5feae62 -->
+
 ## 12. Curva de dificultad (v0.4)
+
+### Ascensión (v0.16)
+
+Vencé al Rey Sombra para desbloquear Ascensión 1. Cada victoria en el nivel más alto desbloquea el siguiente, hasta el nivel 3. Los perfiles que ya tenían el logro del Rey Sombra empiezan con el primero disponible. Retirarse en un acto anterior da la recompensa de victoria habitual.
+
+| Nivel | Nuevo modificador (se acumula con los anteriores) | Coronas por run |
+|---|---|---|
+| 1 | −15% al tiempo base del jugador en las batallas con reloj de ajedrez, incluidos puzzles y Arena | +25% |
+| 2 | +20% al presupuesto de ejército en duelos, élites, jefes y Arena | +50% |
+| 3 | +25% al precio de los artículos en las tiendas del mapa | +75% |
+
+El tiempo base se redondea hacia arriba antes de aplicar bonos. Las posiciones de puzzle, Mate Rush, el ejército máximo y las reglas de ajedrez se mantienen. El descuento del Anillo del mercader se aplica al precio ajustado. La run estándar y la del día se juegan sin modificadores. El nivel elegido viaja con el guardado; el bono se muestra dentro del total de Coronas al terminar. Los premios de logros se pagan por separado.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
+### Ajustes del inicio (v0.4)
+
 El autor reportó dos veces que el comienzo era difícil. Diagnóstico: con 4 peones y sin piezas, ganar **por mate** contra el reloj exige coronar y después dar mate, algo muy exigente para alguien que no juega ajedrez seguido. Medidas:
 - **Objetivos de calentamiento** (coronar / capturar N) en los primeros pasos: se ganan sin necesidad de dar mate.
 - **Rivales débiles al principio**: profundidad 1 y muchos errores. A partir del paso 4 aparecen los normales con frecuencia.
@@ -582,6 +602,7 @@ Ya estaban hechas y quedan anotadas: las coordenadas se ven siempre en el borde 
 
 ## 19. Repaso, negras y bestiario (implementado en v0.11)
 ### Repaso después de la batalla
+- **Repetir jugadas** abre la posición inicial incluso si diste mate en una sola jugada. Podés avanzar, retroceder o saltar al inicio o al final. El tablero conserva la orientación y marca el último movimiento; también muestra el Destierro como un paso separado. Volver mantiene el resultado de la batalla.
 - Al terminar una batalla (ganada o perdida, con al menos 2 jugadas tuyas) la tarjeta de resultado ofrece **Repasar la partida**.
 - El juego repite la partida y analiza **cada jugada tuya** con la IA (profundidad 3, 60 ms por búsqueda), en pedazos chicos para no trabar la página, con un contador "Analizando tus jugadas... 5 / 12".
 - Muestra **la jugada que más te costó** (si perdiste al menos 1,5 peones de ventaja): el tablero vuelve a esa posición con una **flecha roja** (lo que jugaste) y una **dorada** (la mejor), y dice cuánto valía ("unos 3,0 peones más" o "llevaba a un mate forzado"). Si no hubo errores graves, felicita.

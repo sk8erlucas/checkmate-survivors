@@ -28,6 +28,10 @@ const PVAL = [0, 1, 3, 3, 5, 9, 0];
 const PNAME = [null, 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
 const IDLE = { rookie: 'fidget', greedy: 'sway', defensive: 'breathe', aggressive: 'bounce', positional: 'bob', balanced: 'bob' };
 const restartAnim = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+function banishPawn(pos, sq) {
+  pos.board[sq] = 0; pos.halfmove = 0; pos._computeHash(); pos.keys = [pos.key()];
+}
+
 function line(id, kind) { const opts = T('say.' + id + '.' + kind).split('|'); return opts[Math.floor(Math.random() * opts.length)]; }
 
 class Avatar {
@@ -133,7 +137,7 @@ class Match {
     this.ctx = e.canvas.getContext('2d');
     if (this.ctx) this.ctx.imageSmoothingEnabled = false;
     e.canvas.addEventListener('click', ev => this.onClick(ev));
-    e.canvas.addEventListener('mousemove', ev => { const sq = this.sqAt(ev), v = sq >= 0 && this.ids && this.ids[sq]; e.canvas.title = v ? v.label : ''; });
+    e.canvas.addEventListener('mousemove', ev => { const sq = this.sqAt(ev), v = sq >= 0 && !this.reviewPos && this.ids && this.ids[sq]; e.canvas.title = v ? v.label : ''; });
     e.enemyClock = h('div', { class: 'clock' }); e.playerClock = h('div', { class: 'clock' });
     e.capTop = h('div', { class: 'captured' }); e.capBottom = h('div', { class: 'captured' });
     e.think = h('span', { class: 'think' });
@@ -159,7 +163,7 @@ class Match {
       h('div', { class: 'bar' }, h('div', { class: 'bar-name' }, T('match.you')), e.capBottom, e.playerClock));
     const relicBox = h('div', { class: 'relics' });
     for (const id of this.relics) relicBox.appendChild(h('img', { class: 'relic', src: SP.iconURL(D.RELICS[id].shape, D.RELICS[id].color), title: T('relic.' + id + '.name') + ': ' + T('relic.' + id + '.desc') }));
-    const right = h('div', { class: 'col right' },
+    const right = e.right = h('div', { class: 'col right' },
       h('div', { class: 'panel' }, e.status),
       h('div', { class: 'panel' }, h('div', { class: 'panel-title' }, T('match.potions')), e.items),
       this.relics.length ? h('div', { class: 'panel' }, h('div', { class: 'panel-title' }, T('match.relics')), relicBox) : null,
@@ -534,7 +538,7 @@ class Match {
     this.items.splice(idx, 1);
     const p = this.pos.board[sq];
     // not a move: the pawn just vanishes. The log entry blocks Rewind past it and lets the review replay it.
-    this.pos.board[sq] = 0; this.pos.halfmove = 0; this.pos._computeHash(); this.pos.keys = [this.pos.key()];
+    banishPawn(this.pos, sq);
     this.log.push({ san: '\u2620' + C.sqName(sq), mover: 'x', cap: 0, from: sq, to: sq, banish: sq });
     this.legalMoves = this.pos.legal(); this.hintMove = null; this.threatMove = null;
     if (this.threatSqs) this.markThreats();
@@ -559,11 +563,60 @@ class Match {
   }
   showResult(title, text, buttons, good) {
     this.resultArgs = [title, text, buttons, good];
-    const canReview = this.cfg.review !== false && this.log.filter(l => l.mover === 'p').length >= 2;
+    const canReplay = this.cfg.review !== false && this.log.length > 0;
+    const canReview = canReplay && this.log.filter(l => l.mover === 'p').length >= 2;
+    this.el.replayButton = canReplay ? h('button', { class: 'btn small', onclick: () => this.replay() }, T('replay.button')) : null;
     this.setOverlay(h('div', { class: 'overlay-card ' + (good ? 'good' : 'bad') },
       h('h2', null, title), h('p', null, text),
       h('div', { class: 'row center' }, buttons.map(b => h('button', { class: 'btn ' + (b.cls || ''), onclick: b.onClick }, b.label))),
-      canReview ? h('button', { class: 'btn small review-btn', onclick: () => this.review() }, T('review.button')) : null));
+      canReplay ? h('div', { class: 'row center review-btn' }, this.el.replayButton,
+        canReview ? h('button', { class: 'btn small', onclick: () => this.review() }, T('review.button')) : null) : null));
+  }
+
+  // The replay has its own board snapshots; stepping through them cannot change the result or live board.
+  replay() {
+    if (this.replayPanel) return;
+    if (!this.replayFens) {
+      const pos = C.Position.fromFEN(this.cfg.fen);
+      this.replayFens = [pos.toFEN()];
+      for (const l of this.log) {
+        if (l.banish != null) banishPawn(pos, l.banish);
+        else pos.make(l.m);
+        this.replayFens.push(pos.toFEN());
+      }
+    }
+    const last = this.log.length;
+    let index = 0;
+    const info = h('div', { class: 'replay-info', role: 'status' });
+    const button = (label, onclick) => h('button', { class: 'btn small', onclick }, label);
+    const jump = n => {
+      index = Math.max(0, Math.min(last, n));
+      this.reviewPos = C.Position.fromFEN(this.replayFens[index]);
+      const l = this.log[index - 1];
+      this.replayLast = l && l.mover !== 'x' ? { from: l.from, to: l.to, foe: l.mover === 'e' } : null;
+      const caption = !l ? T('replay.initial') : l.mover === 'x' ? T('replay.banish', { sq: C.sqName(l.banish) })
+        : (l.mover === 'p' ? T('match.you') : T('enemy.' + this.enemy.id + '.name')) + ': ' + l.san;
+      info.textContent = T('replay.step', { a: index, n: last }) + ' · ' + caption;
+      first.disabled = prev.disabled = index === 0;
+      next.disabled = end.disabled = index === last;
+    };
+    const first = button(T('replay.first'), () => jump(0)), prev = button(T('replay.prev'), () => jump(index - 1));
+    const next = button(T('replay.next'), () => jump(index + 1)), end = button(T('replay.last'), () => jump(last));
+    const close = button(T('review.back'), () => {
+      this.reviewPos = this.replayLast = null;
+      this.replayPanel.remove(); this.replayPanel = null;
+      this.el.root.classList.remove('replaying');
+      this.showResult(...this.resultArgs);
+      if (this.el.replayButton.focus) this.el.replayButton.focus();
+    });
+    this.hideOverlay();
+    this.el.root.classList.add('replaying');
+    this.replayPanel = h('div', { class: 'panel replay-panel' }, h('div', { class: 'panel-title' }, T('replay.title')),
+      info, h('div', { class: 'replay-controls' }, first, prev, next, end), close);
+    this.el.right.appendChild(this.replayPanel);
+    jump(0);
+    if (next.focus) next.focus();
+
   }
 
   // ---------------------------------------------------------------- post-battle review
@@ -585,7 +638,7 @@ class Match {
       const t0 = performance.now();
       while (i < log.length && performance.now() - t0 < 40) {
         const l = log[i++];
-        if (l.banish != null) { pos.board[l.banish] = 0; pos._computeHash(); continue; }
+        if (l.banish != null) { banishPawn(pos, l.banish); continue; }
         if (l.mover === 'p') {
           n++;
           const best = pos.legal().length > 1 ? AI.choose(pos, opts) : null;
@@ -762,19 +815,20 @@ class Match {
       ctx.fillText(String((this.flip ? i : 7 - i) + 1), 3, i * SQ + 12);
     }
     const fillSq = (sq, color) => { const p = this.xy(sq); ctx.fillStyle = color; ctx.fillRect(p[0], p[1], SQ, SQ); };
-    if (this.lastMove && !this.reviewPos) {
+    const last = this.reviewPos ? this.replayLast : this.lastMove;
+    if (last) {
       // last move: where it came from (faint, hollow ring) and where it went (strong, framed). Gold = yours, blue = the monster's.
-      const L = this.lastMove, c = (L.foe ? COL.lastFoe : COL.last).join(','), [fx, fy] = this.xy(L.from), [tx, ty] = this.xy(L.to);
+      const L = last, c = (L.foe ? COL.lastFoe : COL.last).join(','), [fx, fy] = this.xy(L.from), [tx, ty] = this.xy(L.to);
       ctx.fillStyle = 'rgba(' + c + ',0.30)'; ctx.fillRect(fx, fy, SQ, SQ);
       ctx.strokeStyle = 'rgba(' + c + ',0.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(fx + 32, fy + 32, 10, 0, 6.3); ctx.stroke();
       ctx.fillStyle = 'rgba(' + c + ',0.50)'; ctx.fillRect(tx, ty, SQ, SQ);
       ctx.strokeStyle = 'rgba(' + c + ',0.95)'; ctx.lineWidth = 4; ctx.strokeRect(tx + 2, ty + 2, SQ - 4, SQ - 4);
     }
     if (this.threatSqs) { this.threatSqs.mine.forEach(s => fillSq(s, COL.threatMine)); this.threatSqs.theirs.forEach(s => fillSq(s, COL.threatTheirs)); }
-    if (this.selected >= 0) fillSq(this.selected, COL.sel);
+    if (this.selected >= 0 && !this.reviewPos) fillSq(this.selected, COL.sel);
     if (this.hintMove && !this.reviewPos) { fillSq(C.mFrom(this.hintMove), 'rgba(232,184,74,0.45)'); fillSq(C.mTo(this.hintMove), 'rgba(232,184,74,0.45)'); }
     if (this.banish) this.banish.forEach(s => fillSq(s, 'rgba(154,95,214,0.6)'));
-    if (!this.over && P.inCheck()) {
+    if ((!this.over || this.replayPanel) && P.inCheck()) {
       const [x, y] = this.xy(P.kingSq[P.turn]);
       const g = ctx.createRadialGradient(x + 32, y + 32, 4, x + 32, y + 32, 34);
       g.addColorStop(0, 'rgba(224,82,79,0.95)'); g.addColorStop(1, 'rgba(224,82,79,0)');
@@ -803,7 +857,7 @@ class Match {
       const [x0, y0] = this.xy(a.from), [x1, y1] = this.xy(a.to);
       this.drawPiece(ctx, b[a.to], x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 10);
     }
-    if (this.targets) {
+    if (this.targets && !this.reviewPos) {
       for (const sq of this.targets.keys()) {
         const [x, y] = this.xy(sq);
         if (b[sq]) { ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 32, y + 32, 27, 0, 6.3); ctx.stroke(); }
@@ -813,7 +867,7 @@ class Match {
     if (this.hintMove) this.arrow(ctx, C.mFrom(this.hintMove), C.mTo(this.hintMove), 'rgba(232,184,74,0.9)');
     if (this.threatMove && !this.reviewPos) this.arrow(ctx, C.mFrom(this.threatMove), C.mTo(this.threatMove), 'rgba(224,82,79,0.85)');
     if (this.reviewArrows && this.reviewPos) for (const a of this.reviewArrows) this.arrow(ctx, a.from, a.to, a.c);
-    this.drawFx(ctx, now);
+    if (!this.reviewPos) this.drawFx(ctx, now);
   }
 }
 
