@@ -7,13 +7,21 @@
 'use strict';
 const D = {};
 
-D.VERSION = '0.15.0';        // shown on the title screen (early alpha)
+D.VERSION = '0.16.0';        // shown on the title screen (early alpha)
 
 D.TYPE = { p: 1, n: 2, b: 3, r: 4, q: 5 };            // chess.js piece types
 D.MAX_ARMY = { p: 8, n: 2, b: 2, r: 2, q: 1 };         // never exceed a standard army
 D.VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 D.PRICE = { p: 20, n: 45, b: 45, r: 70, q: 130 };
 D.PIECE_ORDER = ['p', 'n', 'b', 'r', 'q'];
+
+// Ascension modifiers accumulate; level zero keeps the default run balance.
+D.ASCENSION = [
+  { clock: 100, army: 100, shop: 100, bonus: 0 },
+  { clock: 85,  army: 100, shop: 100, bonus: 25 },
+  { clock: 85,  army: 120, shop: 100, bonus: 50 },
+  { clock: 85,  army: 120, shop: 125, bonus: 75 },
+];
 
 // consumables (potions): used during a match, they do not cost a move.
 // Copies of the same potion share one bag slot with no practical limit: a rich run should feel strong.

@@ -6,7 +6,7 @@
 
 **[▶ Play it free in your browser on itch.io](https://fibonaku.itch.io/checkmate-survivors)**
 
-![version](https://img.shields.io/badge/version-0.10.1_early_alpha-b57cff?style=flat-square)
+![version](https://img.shields.io/badge/version-0.16.0_early_alpha-b57cff?style=flat-square)
 ![html5](https://img.shields.io/badge/HTML5-plain_JavaScript-e8b84a?style=flat-square)
 ![dependencies](https://img.shields.io/badge/dependencies-0-5fd07a?style=flat-square)
 ![languages](https://img.shields.io/badge/languages-EN_%7C_ES-efe6f7?style=flat-square)
@@ -25,7 +25,7 @@ You start with a king and a handful of pawns. Pick a path across the map, duel a
 
 ## Meet the cast
 
-Fifteen monsters, each with its own AI personality, its own themed chess pieces, a trait that bends the clock or your purse (never the rules), and plenty to say about losing its queen.
+Twenty monsters, each with its own AI personality, its own themed chess pieces, a trait that bends the clock or your purse (never the rules), and plenty to say about losing its queen.
 
 <div align="center">
 <img src="marketing/readme/cast.gif" alt="The fifteen monsters, animated" width="736">
@@ -42,9 +42,10 @@ Gloop the Slime blunders. Grabby the Goblin grabs every piece and pickpockets yo
 | 🎯 **Varied objectives** | Checkmate, mate in N, survive N moves, capture the queen, capture N pieces, promote a pawn. |
 | 🧩 **Hand-made puzzles** | 15 positions, each one proven solvable by an exhaustive mate solver in the test suite. |
 | ⚡ **Mate Rush** | 60 seconds of random mate-in-one puzzles. Every mate pays coins, every wrong move costs 10 seconds. |
-| 🏰 **Two acts** | The Haunted Woods and the Catacombs. Beat the Lich, then retire victorious or descend. |
+| 🏰 **Three acts** | The Haunted Woods, the Catacombs and the Castle. Dethrone the Shadow King to unlock three optional Ascension levels. |
+| ⏪ **Battle replay** | After a fight, step through both sides’ moves or review your costliest decision. |
 | 👑 **Meta progression** | Earn Crowns every run: extra lives, starting pieces, and an amulet collection you buy once and keep. |
-| 📅 **Daily run** | The same seeded map for everyone, every day. Plus 18 achievements. |
+| 📅 **Daily run** | The same seeded map for everyone, every day. Plus 21 achievements. |
 | 💥 **Juice** | Particles, flying pieces, screen shake, a toppling king, reactive portraits and synthesized chiptune music. |
 
 <div align="center">
@@ -111,7 +112,7 @@ Early alpha. Balance is still being tuned and new monsters keep showing up. Feed
 
 - **Jugalo gratis en el navegador:** <https://fibonaku.itch.io/checkmate-survivors>
 - **Jugar en local:** abrí `index.html` con doble clic. No necesita servidor, instalación ni dependencias.
-- **15 monstruos** con personalidad, piezas y rasgo propios, **dos actos** (el Bosque Embrujado y las Catacumbas), **15 puzzles**, Mate Rush, la Arena, élites, run del día y **18 logros**.
+- **20 monstruos** con personalidad, piezas y rasgo propios, **tres actos** (el Bosque Embrujado, las Catacumbas y el Castillo), **15 puzzles**, Mate Rush, la Arena, élites, run del día y **21 logros**.
 - Todo el arte y el sonido se generan por código.
 - **Diseño completo:** [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md).
 - **Subir a itch.io:** ejecutá `package-itch.ps1` (genera `dist/checkmate-survivors-html5.zip`) y subilo como proyecto *HTML* marcando "played in the browser".

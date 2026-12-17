@@ -303,3 +303,20 @@ h1.rush-title { font-size: 36px; }
 .vmedal.inline { position: static; display: inline-block; vertical-align: middle; margin-right: 4px; }
 .vets { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .mv.x { color: #c89aff; }
+
+/* ascension and battle replay */
+.ascension-btn, .ascension-badge { color: var(--gold); border-color: #80653c; }
+.ascension-btn { background: #2c2234; }
+.ascension-badge { background: #201726; border: 1px solid #80653c; border-radius: 6px; padding: 3px 8px; font-weight: bold; }
+.ascension-overlay .modal { width: min(940px, 100%); }
+.ascension-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ascension-level { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-color: #80653c; }
+.ascension-level ul { margin: 0 0 6px; padding-left: 20px; color: var(--muted); flex: 1; }
+.ascension-level li + li { margin-top: 5px; }
+
+.replaying .right > :not(.replay-panel) { display: none; }
+.replaying .bar > :not(.bar-name) { visibility: hidden; }
+.replaying .board { cursor: default; }
+.replay-info { min-height: 3em; margin: 8px 0; font-weight: bold; }
+.replay-controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+.replay-controls .btn:disabled { opacity: .5; cursor: default; }
